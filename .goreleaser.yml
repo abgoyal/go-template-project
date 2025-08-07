@@ -1,0 +1,95 @@
+project_name: __PROJECT_NAME__
+
+version: 2
+
+builds:
+  # Linux-only builds (for packages and raw binaries)
+  - id: __PROJECT_NAME__-linux
+    binary: '{{ .ProjectName }}'
+    env:
+      - CGO_ENABLED=0
+    goos: [linux]
+    goarch: [amd64, arm64]
+    main: ./
+    ldflags:
+      - -s -w -X main.version={{.Version}}
+
+  # Windows + macOS builds (for raw binaries)
+  - id: __PROJECT_NAME__-cross
+    binary: '{{ .ProjectName }}'
+    env:
+      - CGO_ENABLED=0
+    goos: [windows, darwin]
+    goarch: [amd64, arm64]
+    main: ./
+    ldflags:
+      - -s -w -X main.version={{.Version}}
+
+archives:
+  - id: binary-archives
+    ids: [__PROJECT_NAME__-linux, __PROJECT_NAME__-cross]
+    formats: [binary]
+    name_template: '{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}'
+
+nfpms:
+  - id: pkg-deb
+    ids: [__PROJECT_NAME__-linux]
+    package_name: __PROJECT_NAME__
+    vendor: "__MAINTAINER_NAME__"
+    homepage: "https://github.com/__GITHUB_USERNAME__/__PROJECT_NAME__"
+    maintainer: "__MAINTAINER_NAME__ <__MAINTAINER_EMAIL__>"
+    description: "__DESCRIPTION__"
+    license: "MIT"
+    formats: [deb]
+    scripts:
+      postinstall: "{{ .Env.DEB_POSTINSTALL_PATH }}"
+    contents:
+      - src: ./LICENSE
+        dst: /usr/share/licenses/{{ .PackageName }}/LICENSE
+        type: file
+
+  - id: pkg-rpm
+    ids: [__PROJECT_NAME__-linux]
+    package_name: __PROJECT_NAME__
+    vendor: "__MAINTAINER_NAME__"
+    homepage: "https://github.com/__GITHUB_USERNAME__/__PROJECT_NAME__"
+    maintainer: "__MAINTAINER_NAME__ <__MAINTAINER_EMAIL__>"
+    description: "__DESCRIPTION__"
+    license: "MIT"
+    formats: [rpm]
+    arch_templates:
+      amd64: x86_64
+      arm64: aarch64
+    scripts:
+      postinstall: "{{ .Env.RPM_POSTINSTALL_PATH }}"
+    contents:
+      - src: ./LICENSE
+        dst: /usr/share/licenses/{{ .PackageName }}/LICENSE
+        type: file
+
+  - id: pkg-apk
+    ids: [__PROJECT_NAME__-linux]
+    package_name: __PROJECT_NAME__
+    vendor: "__MAINTAINER_NAME__"
+    homepage: "https://github.com/__GITHUB_USERNAME__/__PROJECT_NAME__"
+    maintainer: "__MAINTAINER_NAME__ <__MAINTAINER_EMAIL__>"
+    description: "__DESCRIPTION__"
+    license: "MIT"
+    formats: [apk]
+    arch_templates:
+      amd64: x86_64
+      arm64: aarch64
+    contents:
+      - src: ./LICENSE
+        dst: /usr/share/licenses/{{ .PackageName }}/LICENSE
+        type: file
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - '^docs:'
+      - '^test:'
+
+release:
+  prerelease: auto
